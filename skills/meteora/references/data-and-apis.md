@@ -11,6 +11,7 @@ live docs MCP server (search + read tools) — connect it when the runtime suppo
 | Protocol | Base URL | Rate limit |
 |---|---|---|
 | DLMM | `https://dlmm.datapi.meteora.ag` | 30 RPS |
+| DLMM Pro | `https://dlmm-pro.datapi.meteora.ag` | unknown |
 | DAMM v2 | `https://damm-v2.datapi.meteora.ag` | 10 RPS |
 | DAMM v1 | `https://damm-api.meteora.ag` (devnet: `https://damm-api.devnet.meteora.ag`) | 10 RPS |
 
@@ -32,6 +33,14 @@ schemas / Swagger):
 **DAMM v2** (`damm-v2.datapi.meteora.ag`)
 - `GET /pools`, `GET /pools/{address}`, `GET /pools/groups`, `GET /pools/{address}/ohlcv`,
   `GET /pools/{address}/volume/history`, `GET /stats/protocol_metrics`
+
+**DLMM Pro** (`dlmm-pro.datapi.meteora.ag`) — EXISTS (2026-12-14 spot-check), same schema family
+as the DLMM datapi: `GET /pools/{address}` works; fields incl. `tick_spacing`, `tick_current_id`,
+`pool_config.base_fee_pct`, `dynamic_fee_pct`, `limit_order_fees`, `fee_tvl_ratio`, `apr`.
+PITFALL: DexScreener pair search by mint MISSES DLMM Pro pools (returned only classic-DLMM pairs
+for a token that also had a live DLMM Pro pool) — discover via this API or RPC owner check
+(`dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n`). Note: tick precision is pool-config-dependent
+(tick_spacing 128 = 1.28% usable grid, NOT 0.01%).
 
 **DAMM v1** (`damm-api.meteora.ag`) — as of 2026-08-04:
 - `GET /pools/search?q=<term>&page=0&size=<n>` — pool discovery; response includes
@@ -56,9 +65,8 @@ curl -s "https://damm-api.meteora.ag/pools/search?q=USDC&page=0&size=5" \
 
 Each base URL serves a Swagger UI with the full schemas — fetch it when a param is unknown
 rather than guessing. Notes: REST data is indexed (may lag a few seconds); don't use it for
-pre-trade exactness. No dedicated DBC REST API is published — use the DBC SDK `state`
-service. No DLMM Pro REST API is covered here either — use the SDK `state` service or the
-`dlmm-pro-get-positions` / `dlmm-pro-get-limit-orders` actions. There is also still no REST read for alpha vault state, but the SDK is now covered
+pre-trade exactness. DLMM Pro REST now exists (see below). No dedicated DBC REST API is published — use the DBC SDK `state`
+service. There is also still no REST read for alpha vault state, but the SDK is now covered
 by this skill and has an ACT-path verification call: `pnpm studio alpha-vault-get-status
 --vault <VAULT>` (or `--poolAddress <POOL>`) — see `other-products.md` for the underlying
 SDK surface.
